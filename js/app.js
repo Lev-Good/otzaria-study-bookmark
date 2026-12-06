@@ -1290,10 +1290,14 @@
       setToolbarButtonMode(isEmbedded);
     } else {
       flushSave();
+      if (isEmbedded) setToolbarButtonMode(false);
     }
   });
   window.addEventListener('focus', refreshSettingsFromStorage);
-  window.addEventListener('pagehide', flushSave);
+  window.addEventListener('pagehide', () => {
+    flushSave();
+    if (isEmbedded) setToolbarButtonMode(false);
+  });
 
   if (hasOtzaria && typeof window.Otzaria.on === 'function') {
     // אין fallback מבוסס טיימר: plugin.boot נושא את זהות הספר של הקורא המשובץ,
@@ -1301,7 +1305,10 @@
     window.Otzaria.on('plugin.boot', (payload) => { boot(payload); });
     window.Otzaria.on('theme.changed', (theme) => applyThemeAndRefresh(theme));
     window.Otzaria.on('plugin.resumed', onResumed);
-    window.Otzaria.on('plugin.suspended', flushSave);
+    window.Otzaria.on('plugin.suspended', () => {
+      flushSave();
+      if (isEmbedded) setToolbarButtonMode(false);
+    });
 
     window.Otzaria.on('plugin.page_opened', () => {
       // לחיצה על התוסף מתפריט "כלים" פותחת תמיד את דף ההגדרות (אלא אם נפתחה כרגע מכפתור הסרגל).
@@ -1313,8 +1320,8 @@
 
     window.Otzaria.on('reader.toolbar_item_clicked', (payload) => {
       if (!payload) return;
-      if (payload.param === 'switch-to-native') {
-        if (isEmbedded && readerContext) {
+      if (isEmbedded && payload.param === 'switch-to-native') {
+        if (readerContext) {
           setToolbarButtonMode(false);
           apiCall('reader.openBook', {
             ...identity(readerContext),
@@ -1324,10 +1331,11 @@
         }
         return;
       }
-      if (payload.param !== 'open-current-book' && payload.itemId !== 'open-study-bookmark') return;
-      openedViaToolbarTs = Date.now();
-      if (ready) openFromToolbar(payload);
-      else pendingToolbar = payload;
+      if (!isEmbedded && (payload.param === 'open-current-book' || payload.param === 'switch-to-native' || payload.itemId === 'open-study-bookmark' || payload.id === 'open-study-bookmark')) {
+        openedViaToolbarTs = Date.now();
+        if (ready) openFromToolbar(payload);
+        else pendingToolbar = payload;
+      }
     });
 
     window.Otzaria.on('reader.textReaderNavigate', (payload) => {

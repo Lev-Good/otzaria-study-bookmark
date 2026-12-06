@@ -504,8 +504,7 @@ kbd {
 
 .book-lines {
   position: relative;
-  max-width: 56rem;
-  margin-inline: auto;
+  width: 100%;
   font-family: var(--font-main);
   font-size: var(--book-size, var(--font-size-reading));
   /* גובה שורה מוחלט: כל שורה חזותית בדיוק --line-px, ולכן הטקסט יושב על רשת קבועה. */
