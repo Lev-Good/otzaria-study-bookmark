@@ -33,11 +33,11 @@
       "toolbarItems": [
         {
           "id": "open-study-bookmark",
-          "title": "פתח בסימניה ללימוד",
+          "title": "הגדרות והפעלת סימניה ללימוד",
           "icon": "bookmark_24_regular",
           "contexts": ["reader-text"],
           "openPlugin": true,
-          "param": "open-current-book"
+          "param": "open-settings"
         }
       ]
     },

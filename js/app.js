@@ -338,22 +338,6 @@
       Object.keys(DEFAULTS).forEach((k) => setSetting(k, DEFAULTS[k]));
     });
     resetWrap.appendChild(resetBtn);
-
-    if (prefix === 'drawer') {
-      const backToToolBtn = document.createElement('button');
-      backToToolBtn.type = 'button';
-      backToToolBtn.id = 'drawerBackToToolBtn';
-      backToToolBtn.className = 'btn btn-secondary btn-reset';
-      backToToolBtn.textContent = 'דף ההגדרות הראשי';
-      backToToolBtn.hidden = Boolean(isEmbedded);
-      backToToolBtn.addEventListener('click', () => {
-        setPanelOpen(false);
-        initToolView();
-        apiCall('ui.setTabInfo', { title: 'סימניה ללימוד' });
-      });
-      resetWrap.appendChild(backToToolBtn);
-    }
-
     container.appendChild(resetWrap);
 
     const form = {
@@ -976,9 +960,7 @@
 
     $('toolView').hidden = true;
     $('readerView').hidden = false;
-    $('readerCommentaryBtn').hidden = isEmbedded;
-    const backBtn = $('drawerBackToToolBtn');
-    if (backBtn) backBtn.hidden = isEmbedded;
+    $('readerCommentaryBtn').hidden = true;
 
     if (!readerInitialized) {
       readerInitialized = true;
@@ -1157,14 +1139,16 @@
     }
 
     const enabled = Boolean(res.data && res.data.enabled);
+    const reapplyBtn = $('reapplyDefaultReaderBtn');
     btn.disabled = false;
     btn.dataset.enabled = enabled ? '1' : '0';
+    if (reapplyBtn) reapplyBtn.hidden = !enabled;
     if (enabled) {
-      statusText.textContent = 'התוסף פעיל כקורא הטקסט ברירת המחדל. פתחו כל ספר טקסט כדי ללמוד עם כרטיס הסימניה. אפשר לחזור לקורא הרגיל מסרגל הספר.';
+      statusText.textContent = 'התוסף פעיל כקורא הטקסט ברירת המחדל. כל ספר טקסט נפתח עם כרטיס הסימניה (ניתן להסתיר/להציג את הכרטיס בכל רגע עם Alt+B, או לחזור לקורא רגיל מהסרגל).';
       setBadge('פעיל', true);
       btn.textContent = 'כבה קורא ברירת מחדל';
     } else {
-      statusText.textContent = 'התוסף אינו מוגדר כקורא ברירת מחדל. הפעלה תציג בכרטיס הסימניה את כל ספרי הטקסט, עם חלונית המפרשים של אוצריא.';
+      statusText.textContent = 'התוסף אינו מוגדר כקורא ברירת מחדל. הפעלה תציג את כרטיס הסימניה בתוך לשוניות הספרים הרגילות של אוצריא, עם הסרגל וחלונית המפרשים.';
       setBadge('לא פעיל', false);
       btn.textContent = 'הפעל כקורא ברירת מחדל';
     }
@@ -1212,37 +1196,26 @@
       }
     });
 
-    refreshDefaultReaderStatus();
-  }
+    const reapplyBtn = $('reapplyDefaultReaderBtn');
+    if (reapplyBtn) {
+      reapplyBtn.addEventListener('click', async () => {
+        const res = await apiCall('reader.setDefaultTextReader', { enabled: true });
+        if (res.success) {
+          await apiCall('ui.showSuccess', {
+            message: 'כל לשוניות ספרי הטקסט הפתוחות הוחזרו לתצוגת סימניה ללימוד.'
+          });
+          await refreshDefaultReaderStatus();
+        }
+      });
+    }
 
-  // פתיחה מכפתור הסרגל. האירוע נושא את הספר הנוכחי בשדות current*.
-  async function openFromToolbar(payload) {
-    let ctx = contextFromCurrent(payload);
-    if (!ctx) {
-      const state = await apiCall('reader.getCurrentState', {});
-      if (state.success) ctx = contextFromCurrent(state.data);
-    }
-    if (!ctx) {
-      await apiCall('ui.showWarning', { message: 'אין ספר טקסט פתוח כרגע במסך העיון.' });
-      return;
-    }
-    if (ctx.type && ctx.type !== 'text') {
-      await apiCall('ui.showWarning', { message: 'הסימניה ללימוד פועלת על ספרי טקסט בלבד.' });
-      return;
-    }
-    openedViaToolbarTs = Date.now();
-    initReaderView(ctx);
-    if (ctx.title) {
-      apiCall('ui.setTabInfo', { title: ctx.title });
-    }
+    refreshDefaultReaderStatus();
   }
 
   /* ───────────────────────── 7. אתחול ואירועי אוצריא ───────────────────────── */
 
   let booted = false;
   let ready = false;
-  let pendingToolbar = null;
-  let openedViaToolbarTs = 0;
 
   async function boot(payload) {
     if (booted) return;
@@ -1265,22 +1238,19 @@
     }
 
     ready = true;
-    if (pendingToolbar) {
-      const p = pendingToolbar;
-      pendingToolbar = null;
-      openFromToolbar(p);
-    }
   }
 
   async function onResumed() {
     const res = await apiCall('app.getTheme', {});
     if (res.success && res.data) applyThemeAndRefresh(res.data);
     refreshSettingsFromStorage();
+    if (!isEmbedded) refreshDefaultReaderStatus();
   }
 
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible') {
       refreshSettingsFromStorage();
+      if (!isEmbedded) refreshDefaultReaderStatus();
     } else {
       flushSave();
     }
@@ -1297,18 +1267,14 @@
     window.Otzaria.on('plugin.suspended', flushSave);
 
     window.Otzaria.on('plugin.page_opened', () => {
-      if (ready && !isEmbedded && Date.now() - openedViaToolbarTs > 1500) {
+      if (ready && !isEmbedded) {
         initToolView();
-        apiCall('ui.setTabInfo', { title: 'סימניה ללימוד' });
       }
     });
 
-    window.Otzaria.on('reader.toolbar_item_clicked', (payload) => {
-      if (!payload || isEmbedded) return;
-      if (payload.param === 'open-current-book' || payload.itemId === 'open-study-bookmark' || payload.id === 'open-study-bookmark') {
-        openedViaToolbarTs = Date.now();
-        if (ready) openFromToolbar(payload);
-        else pendingToolbar = payload;
+    window.Otzaria.on('reader.toolbar_item_clicked', () => {
+      if (ready && !isEmbedded) {
+        initToolView();
       }
     });
 
