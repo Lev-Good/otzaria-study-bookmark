@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "com.otzaria.study-bookmark",
   "name": "סימניה ללימוד",
-  "version": "1.1.0",
+  "version": "1.0.0",
   "description": "מצב מצביע ללימוד: הופך את סמן העכבר לכרטיס סימניה לבן הממקד את המבט בשורת הלימוד ומונע קפיצת שורות והסחות דעת.",
   "author": "Lev-Good",
   "homepage": "https://github.com/Lev-Good/otzaria-study-bookmark",
