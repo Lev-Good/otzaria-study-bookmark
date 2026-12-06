@@ -338,6 +338,22 @@
       Object.keys(DEFAULTS).forEach((k) => setSetting(k, DEFAULTS[k]));
     });
     resetWrap.appendChild(resetBtn);
+
+    if (prefix === 'drawer') {
+      const backToToolBtn = document.createElement('button');
+      backToToolBtn.type = 'button';
+      backToToolBtn.id = 'drawerBackToToolBtn';
+      backToToolBtn.className = 'btn btn-secondary btn-reset';
+      backToToolBtn.textContent = 'דף ההגדרות הראשי';
+      backToToolBtn.hidden = Boolean(isEmbedded);
+      backToToolBtn.addEventListener('click', () => {
+        setPanelOpen(false);
+        initToolView();
+        apiCall('ui.setTabInfo', { title: 'סימניה ללימוד' });
+      });
+      resetWrap.appendChild(backToToolBtn);
+    }
+
     container.appendChild(resetWrap);
 
     const form = {
@@ -961,6 +977,8 @@
     $('toolView').hidden = true;
     $('readerView').hidden = false;
     $('readerCommentaryBtn').hidden = isEmbedded;
+    const backBtn = $('drawerBackToToolBtn');
+    if (backBtn) backBtn.hidden = isEmbedded;
 
     if (!readerInitialized) {
       readerInitialized = true;
@@ -1226,27 +1244,6 @@
   let pendingToolbar = null;
   let openedViaToolbarTs = 0;
 
-  function setToolbarButtonMode(inBookmarkMode) {
-    if (!hasOtzaria) return;
-    if (inBookmarkMode) {
-      apiCall('reader.updateToolbarItem', {
-        id: 'open-study-bookmark',
-        title: 'חזור לקורא רגיל',
-        icon: 'book_24_regular',
-        openPlugin: false,
-        param: 'switch-to-native'
-      });
-    } else {
-      apiCall('reader.updateToolbarItem', {
-        id: 'open-study-bookmark',
-        title: 'פתח בסימניה ללימוד',
-        icon: 'bookmark_24_regular',
-        openPlugin: true,
-        param: 'open-current-book'
-      });
-    }
-  }
-
   async function boot(payload) {
     if (booted) return;
     booted = true;
@@ -1263,10 +1260,8 @@
 
     if (payload && payload.reader && payload.reader.embedded) {
       initReaderView(payload.reader);
-      setToolbarButtonMode(true);
     } else {
       initToolView();
-      setToolbarButtonMode(false);
     }
 
     ready = true;
@@ -1281,23 +1276,17 @@
     const res = await apiCall('app.getTheme', {});
     if (res.success && res.data) applyThemeAndRefresh(res.data);
     refreshSettingsFromStorage();
-    setToolbarButtonMode(isEmbedded);
   }
 
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible') {
       refreshSettingsFromStorage();
-      setToolbarButtonMode(isEmbedded);
     } else {
       flushSave();
-      if (isEmbedded) setToolbarButtonMode(false);
     }
   });
   window.addEventListener('focus', refreshSettingsFromStorage);
-  window.addEventListener('pagehide', () => {
-    flushSave();
-    if (isEmbedded) setToolbarButtonMode(false);
-  });
+  window.addEventListener('pagehide', flushSave);
 
   if (hasOtzaria && typeof window.Otzaria.on === 'function') {
     // אין fallback מבוסס טיימר: plugin.boot נושא את זהות הספר של הקורא המשובץ,
@@ -1305,13 +1294,9 @@
     window.Otzaria.on('plugin.boot', (payload) => { boot(payload); });
     window.Otzaria.on('theme.changed', (theme) => applyThemeAndRefresh(theme));
     window.Otzaria.on('plugin.resumed', onResumed);
-    window.Otzaria.on('plugin.suspended', () => {
-      flushSave();
-      if (isEmbedded) setToolbarButtonMode(false);
-    });
+    window.Otzaria.on('plugin.suspended', flushSave);
 
     window.Otzaria.on('plugin.page_opened', () => {
-      // לחיצה על התוסף מתפריט "כלים" פותחת תמיד את דף ההגדרות (אלא אם נפתחה כרגע מכפתור הסרגל).
       if (ready && !isEmbedded && Date.now() - openedViaToolbarTs > 1500) {
         initToolView();
         apiCall('ui.setTabInfo', { title: 'סימניה ללימוד' });
@@ -1319,19 +1304,8 @@
     });
 
     window.Otzaria.on('reader.toolbar_item_clicked', (payload) => {
-      if (!payload) return;
-      if (isEmbedded && payload.param === 'switch-to-native') {
-        if (readerContext) {
-          setToolbarButtonMode(false);
-          apiCall('reader.openBook', {
-            ...identity(readerContext),
-            index: currentLineIndex,
-            reader: 'native'
-          });
-        }
-        return;
-      }
-      if (!isEmbedded && (payload.param === 'open-current-book' || payload.param === 'switch-to-native' || payload.itemId === 'open-study-bookmark' || payload.id === 'open-study-bookmark')) {
+      if (!payload || isEmbedded) return;
+      if (payload.param === 'open-current-book' || payload.itemId === 'open-study-bookmark' || payload.id === 'open-study-bookmark') {
         openedViaToolbarTs = Date.now();
         if (ready) openFromToolbar(payload);
         else pendingToolbar = payload;
