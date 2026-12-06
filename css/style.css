@@ -1,0 +1,827 @@
+/*
+ * סימניה ללימוד — עיצוב.
+ * לפי DESIGN_GUIDE.md: צבעים רק מ-var(--color-*) / var(--surface-*), רדיוס אחד,
+ * גופן ממשק מ-var(--font-ui) וגופן קריאה מ-var(--font-main) לטקסט הספר בלבד,
+ * סולם ריווח וטקסט מהטוקנים, וכיוון לוגי (inline/block) במקום left/right.
+ * ערכי ברירת המחדל כאן הם custom properties בלבד; applyTheme דורס אותם בזמן ריצה.
+ */
+
+/* ── טוקנים: ברירות מחדל לפני plugin.boot ולמארח ישן ─────────────────── */
+:root {
+  color-scheme: light;
+
+  --color-primary: #6750a4;
+  --color-on-primary: #ffffff;
+  --color-primary-container: #eaddff;
+  --color-on-primary-container: #21005d;
+  --color-secondary: #625b71;
+  --color-on-secondary: #ffffff;
+  --color-secondary-container: #e8def8;
+  --color-on-secondary-container: #1d192b;
+  --color-tertiary: #7d5260;
+  --color-on-tertiary: #ffffff;
+  --color-tertiary-container: #ffd8e4;
+  --color-on-tertiary-container: #31111d;
+  --color-surface: #fffbfe;
+  --color-on-surface: #1c1b1f;
+  --color-on-surface-variant: #49454f;
+  --color-surface-container-lowest: #ffffff;
+  --color-surface-container-low: #f7f2fa;
+  --color-surface-container: #f3edf7;
+  --color-surface-container-high: #ece6f0;
+  --color-surface-container-highest: #e6e0e9;
+  --color-error: #b3261e;
+  --color-on-error: #ffffff;
+  --color-error-container: #f9dedc;
+  --color-on-error-container: #410e0b;
+  --color-outline: #79747e;
+  --color-outline-variant: #cac4d0;
+  --color-inverse-surface: #322f35;
+  --color-on-inverse-surface: #f5eff7;
+  --color-inverse-primary: #d0bcff;
+  --color-shadow: #000000;
+  --color-scrim: #000000;
+  --color-surface-tint: #6750a4;
+
+  --radius: 8px;
+  --space-2xs: 2px;
+  --space-xs: 4px;
+  --space-sm: 8px;
+  --space-smd: 12px;
+  --space-md: 16px;
+  --space-lg: 24px;
+  --space-xl: 32px;
+  --top-bar-height: 56px;
+  --field-height: 48px;
+  --tap-target: 40px;
+
+  --font-ui: system-ui, 'Segoe UI', 'Noto Sans Hebrew', sans-serif;
+  --font-main: 'FrankRuhlCLM', 'David', serif;
+  --font-mono: ui-monospace, 'Cascadia Mono', consolas, monospace;
+  --font-size-reading: 25px;
+  --line-height-reading: 1.5;
+
+  --text-headline: 22px;
+  --text-title: 18px;
+  --text-section: 16px;
+  --text-body: 16px;
+  --text-body-sm: 14px;
+  --text-meta: 12px;
+  --text-micro: 11px;
+
+  --motion-fast: 150ms;
+  --motion-normal: 250ms;
+
+  /* גובה שורת הקריאה בפיקסלים שלמים. JS מחשב אותו מגודל האות ומגובה השורה. */
+  --line-px: 38px;
+}
+
+@media (pointer: coarse) {
+  :root {
+    --tap-target: 48px;
+  }
+}
+
+:root {
+  --surface-reader: var(--color-surface);
+  --surface-panel: var(--color-surface);
+  --surface-card: var(--color-surface);
+  --surface-top-bar: var(--color-surface-container-high);
+  --surface-region-border: transparent;
+
+  --state-hover: color-mix(in srgb, var(--color-on-surface) 8%, transparent);
+  --disabled-fg: color-mix(in srgb, var(--color-on-surface) 38%, transparent);
+  --disabled-bg: color-mix(in srgb, var(--color-on-surface) 12%, transparent);
+  --focus-ring: 2px solid var(--color-primary);
+  --shadow-floating: 0 2px 8px color-mix(in srgb, var(--color-shadow) 24%, transparent);
+
+  /*
+   * משטח כרטיס הסימניה. הערך מגיע מתפקיד צבע אחד בלבד, בלי בחירה לפי מצב בהיר/כהה:
+   * surface-container-lowest הוא הלבן ביותר בערכה בהירה, והכהה ביותר בערכה כהה
+   * (דף שקט ולא מסנוור בלילה). אפשר להחליף כאן לתפקיד אחר בלי לגעת בקוד.
+   */
+  --bookmark-surface: var(--color-surface-container-lowest);
+  --shadow-card: 0 -2px 10px color-mix(in srgb, var(--color-shadow) 14%, transparent);
+}
+
+/* ── בסיס ────────────────────────────────────────────────────────────── */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  font-family: var(--font-ui);
+  font-size: var(--text-body);
+  line-height: 1.5;
+  background: var(--surface-panel);
+  color: var(--color-on-surface);
+  overflow: hidden;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.selectable,
+input,
+textarea {
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+.sprite {
+  position: absolute;
+  width: 0;
+  height: 0;
+}
+
+.icon {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* ── שלד: פס כותרת קבוע + תוכן שגולל ─────────────────────────────────── */
+.app-shell {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.topbar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-smd);
+  height: var(--top-bar-height);
+  padding-inline: var(--space-md);
+  background: var(--surface-top-bar);
+  border-block-end: 1px solid var(--surface-region-border);
+  flex-shrink: 0;
+}
+
+.topbar h1 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.3;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  /* הקצה ה-end נשאר פנוי: במסך מלא אוצריא מציירת שם כפתור יציאה. */
+  margin-inline-end: auto;
+}
+
+.app-content {
+  flex: 1;
+  min-width: 0;
+  overflow-y: auto;
+  padding: var(--space-md);
+  container-type: inline-size;
+}
+
+.page {
+  max-width: 960px;
+  margin-inline: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+}
+
+.section-title {
+  margin: 0 0 var(--space-sm);
+  font-size: var(--text-section);
+  font-weight: 700;
+  line-height: 1.4;
+  color: var(--color-primary);
+}
+
+.section-note {
+  margin: 0 0 var(--space-sm);
+  font-size: var(--text-body-sm);
+  color: var(--color-on-surface-variant);
+}
+
+.card {
+  padding: var(--space-md);
+  border: 1px solid var(--color-outline-variant);
+  border-radius: var(--radius);
+  background: var(--surface-card);
+  color: var(--color-on-surface);
+}
+
+.status-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-md);
+}
+
+.status-row p {
+  margin: 0;
+  font-size: var(--text-body-sm);
+  color: var(--color-on-surface-variant);
+}
+
+.tag {
+  flex-shrink: 0;
+  padding: var(--space-2xs) var(--space-sm);
+  border-radius: var(--radius);
+  background: var(--color-surface-container-highest);
+  color: var(--color-on-surface);
+  font-size: var(--text-meta);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.tag.is-on {
+  background: var(--color-primary-container);
+  color: var(--color-on-primary-container);
+}
+
+.tool-grid {
+  display: grid;
+  grid-template-columns: minmax(280px, 360px) 1fr;
+  gap: var(--space-md);
+  align-items: start;
+}
+
+@container (max-width: 760px) {
+  .tool-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ── כפתורים ─────────────────────────────────────────────────────────── */
+.btn {
+  --overlay: var(--color-on-secondary-container);
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-sm);
+  min-height: var(--tap-target);
+  padding-inline: var(--space-md);
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--color-secondary-container);
+  color: var(--color-on-secondary-container);
+  font-family: var(--font-ui);
+  font-size: var(--text-body-sm);
+  font-weight: 500;
+  line-height: 1.2;
+  cursor: pointer;
+  white-space: nowrap;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.btn::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--overlay);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.btn:hover::before {
+  opacity: 0.08;
+}
+
+.btn:active::before,
+.btn:focus-visible::before {
+  opacity: 0.12;
+}
+
+.btn:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.btn-primary {
+  --overlay: var(--color-on-primary);
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
+.btn-ghost {
+  --overlay: var(--color-primary);
+  background: transparent;
+  color: var(--color-primary);
+}
+
+.btn:disabled {
+  background: var(--disabled-bg);
+  color: var(--disabled-fg);
+  cursor: default;
+  pointer-events: none;
+}
+
+.btn-ghost:disabled {
+  background: transparent;
+}
+
+/* אייקון בלבד: עיגול (חריג מאושר ברדיוס). חובה aria-label. */
+.btn-icon {
+  --overlay: var(--color-on-surface-variant);
+  width: var(--tap-target);
+  padding: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--color-on-surface-variant);
+}
+
+/* מצב לחוץ: רקע tonal וגם טבעת דקה, כך שהצבע אינו הסימן היחיד. */
+.btn-icon[aria-pressed='true'] {
+  --overlay: var(--color-on-secondary-container);
+  background: var(--color-secondary-container);
+  color: var(--color-on-secondary-container);
+  box-shadow: inset 0 0 0 1px currentcolor;
+}
+
+.btn-icon:disabled {
+  background: transparent;
+  box-shadow: none;
+}
+
+/* ── טפסי הגדרות ─────────────────────────────────────────────────────── */
+.settings-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-smd);
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+}
+
+.field-label {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-sm);
+  font-size: var(--text-body-sm);
+  font-weight: 500;
+  color: var(--color-on-surface);
+}
+
+.field-label output {
+  font-size: var(--text-meta);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-on-surface-variant);
+}
+
+.input {
+  width: 100%;
+  min-height: var(--field-height);
+  padding-inline: var(--space-md);
+  border: 1px solid var(--color-outline);
+  border-radius: var(--radius);
+  background: var(--surface-card);
+  color: var(--color-on-surface);
+  font-family: var(--font-ui);
+  font-size: var(--text-body-sm);
+}
+
+.input:hover {
+  border-color: var(--color-on-surface);
+}
+
+.input:focus-visible {
+  outline: none;
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 1px var(--color-primary);
+}
+
+input[type='range'] {
+  width: 100%;
+  min-height: var(--tap-target);
+  margin: 0;
+  accent-color: var(--color-primary);
+  cursor: pointer;
+}
+
+input[type='range']:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.check-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  min-height: var(--tap-target);
+  font-size: var(--text-body-sm);
+  cursor: pointer;
+}
+
+.check-row input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--color-primary);
+  cursor: pointer;
+}
+
+.check-row input:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.shortcuts {
+  margin-top: var(--space-md);
+  padding-top: var(--space-smd);
+  border-top: 1px solid var(--color-outline-variant);
+}
+
+.shortcuts ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  font-size: var(--text-body-sm);
+  color: var(--color-on-surface-variant);
+}
+
+kbd {
+  display: inline-block;
+  direction: ltr;
+  unicode-bidi: isolate;
+  padding: 0 var(--space-xs);
+  border: 1px solid var(--color-outline-variant);
+  border-radius: var(--radius);
+  background: var(--color-surface-container-low);
+  color: var(--color-on-surface);
+  font-family: var(--font-mono);
+  font-size: var(--text-meta);
+}
+
+/* ── משטח לימוד: אזור גלילה + כרטיס הסימניה ──────────────────────────── */
+.study-surface {
+  position: relative;
+  overflow: hidden;
+  background: var(--surface-reader);
+  color: var(--color-on-surface);
+}
+
+.study-scroll {
+  position: absolute;
+  inset: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-inline: var(--space-lg);
+  padding-block: var(--space-lg) 50vh;
+  /* פוקוס תוכניתי בלבד (כדי שהמקלדת תעבוד בלי לחיצה); מחוון הפוקוס הוא קו הסימניה. */
+  outline: none;
+}
+
+.book-lines {
+  position: relative;
+  max-width: 56rem;
+  margin-inline: auto;
+  font-family: var(--font-main);
+  font-size: var(--book-size, var(--font-size-reading));
+  /* גובה שורה מוחלט: כל שורה חזותית בדיוק --line-px, ולכן הטקסט יושב על רשת קבועה. */
+  line-height: var(--line-px);
+  color: var(--color-on-surface);
+}
+
+.book-line {
+  margin: 0;
+  padding: 0;
+  overflow-wrap: break-word;
+}
+
+.book-line h1,
+.book-line h2,
+.book-line h3,
+.book-line h4,
+.book-line h5,
+.book-line h6 {
+  display: inline;
+  margin: 0;
+  font-size: 1.15em;
+  font-weight: 700;
+  line-height: inherit;
+}
+
+.book-line h1 {
+  font-size: 1.4em;
+}
+
+.book-line h2 {
+  font-size: 1.3em;
+}
+
+.book-line h3 {
+  font-size: 1.2em;
+}
+
+.book-line sup,
+.book-line sub {
+  line-height: 0;
+}
+
+.preview-surface {
+  height: 22rem;
+  border: 1px solid var(--color-outline-variant);
+  border-radius: var(--radius);
+  --book-size: 20px;
+}
+
+.preview-actions {
+  margin-top: var(--space-sm);
+}
+
+.preview-surface .study-scroll {
+  padding-block: var(--space-md) 8rem;
+}
+
+.study-surface.pointer-active.hide-cursor,
+.study-surface.pointer-active.hide-cursor .study-scroll,
+.study-surface.pointer-active.hide-cursor .study-scroll * {
+  cursor: none !important;
+}
+
+.bookmark-overlay {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  inset-inline-end: var(--scrollbar-w, 0px);
+  display: none;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 2;
+  --card-y: 0px;
+}
+
+.study-surface.pointer-active > .bookmark-overlay {
+  display: block;
+}
+
+.bookmark-card {
+  position: absolute;
+  top: 0;
+  inset-inline: 0;
+  margin-inline: auto;
+  width: var(--card-w, 100%);
+  height: var(--card-h, 100%);
+  transform: translateY(var(--card-y));
+  background: var(--bookmark-surface);
+  opacity: var(--card-opacity, 0.96);
+  box-shadow: var(--shadow-card);
+  border-start-start-radius: var(--radius);
+  border-start-end-radius: var(--radius);
+  will-change: transform;
+}
+
+/* קו מיקוד עדין בקצה העליון. נעילה: עבה יותר ועם סמל מנעול (לא רק צבע). */
+.bookmark-card::before {
+  content: '';
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline: 0;
+  height: 3px;
+  border-start-start-radius: var(--radius);
+  border-start-end-radius: var(--radius);
+  background: var(--color-primary);
+  opacity: 0.75;
+}
+
+.bookmark-overlay.no-guide .bookmark-card::before {
+  display: none;
+}
+
+.bookmark-overlay.is-locked .bookmark-card::before {
+  height: 4px;
+  opacity: 1;
+}
+
+.bookmark-lock-chip {
+  position: absolute;
+  inset-block-start: var(--space-sm);
+  inset-inline-end: var(--space-sm);
+  display: none;
+  color: var(--color-on-surface-variant);
+}
+
+.bookmark-overlay.is-locked .bookmark-lock-chip {
+  display: block;
+}
+
+/* מצב חלון: צעיף מעל השורה הנקראת, שנשארת גלויה בגובה --slit. */
+.bookmark-veil {
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  height: 100%;
+  display: none;
+  background: var(--surface-reader);
+  opacity: var(--veil-opacity, 0.78);
+  transform: translateY(calc(var(--card-y) - var(--slit, 0px) - 100%));
+  will-change: transform;
+}
+
+.bookmark-overlay.mode-window .bookmark-veil {
+  display: block;
+}
+
+/* ── דוק פקדים וחלוניות צפות בתוך הקורא ───────────────────────────────── */
+.reader-view {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  background: var(--surface-reader);
+}
+
+.reader-view .study-surface {
+  flex: 1;
+  min-height: 0;
+}
+
+.reader-dock {
+  position: absolute;
+  inset-block-end: var(--space-md);
+  inset-inline-end: calc(var(--space-md) + var(--scrollbar-w, 0px));
+  z-index: 5;
+  display: flex;
+  gap: var(--space-2xs);
+  padding: var(--space-xs);
+  background: var(--surface-card);
+  border: 1px solid var(--color-outline-variant);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-floating);
+}
+
+/* במחשב הדוק נחלש בזמן קריאה; במגע אין hover, ולכן הוא תמיד גלוי. */
+.reader-dock > button:not(:first-child) {
+  display: none;
+}
+
+.reader-dock:hover > button:not(:first-child),
+.reader-dock:focus-within > button:not(:first-child) {
+  display: inline-flex;
+}
+
+@media (hover: hover) {
+  .reader-dock {
+    opacity: 0.45;
+    transition: opacity var(--motion-fast);
+  }
+
+  .reader-dock:hover,
+  .reader-dock:focus-within {
+    opacity: 1;
+  }
+}
+
+/* קבוצות הגדרות מסודרות ונקיות */
+.settings-group {
+  background: var(--surface-panel);
+  border: 1px solid var(--color-outline-variant);
+  border-radius: var(--radius);
+  padding: var(--space-md);
+  margin-block-end: var(--space-md);
+}
+
+.settings-group-title {
+  margin: 0 0 var(--space-sm) 0;
+  padding-block-end: var(--space-xs);
+  border-block-end: 1px solid var(--color-outline-variant);
+  font-size: var(--text-sm);
+  font-weight: 700;
+  color: var(--color-primary);
+}
+
+.settings-group-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+}
+
+.field-value-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 2.5rem;
+  padding: 0.1rem var(--space-xs);
+  border-radius: var(--radius);
+  background: var(--color-secondary-container);
+  color: var(--color-on-secondary-container);
+  font-size: var(--text-xs);
+  font-weight: 600;
+}
+
+.settings-footer {
+  display: flex;
+  justify-content: flex-end;
+  padding-block-start: var(--space-xs);
+}
+
+.btn-reset {
+  width: 100%;
+}
+
+.side-panel {
+  position: absolute;
+  inset-block: 56px calc(var(--tap-target) + var(--space-xl) + var(--space-sm));
+  inset-inline-end: calc(var(--space-md) + var(--scrollbar-w, 0px));
+  z-index: 6;
+  width: min(360px, calc(100% - var(--space-xl)));
+  box-shadow: 0 8px 28px color-mix(in srgb, var(--color-shadow) 22%, transparent);
+  overflow-y: auto;
+  padding: var(--space-md);
+  background: var(--surface-card);
+  border: 1px solid var(--color-outline-variant);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-floating);
+}
+
+.side-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--space-sm);
+}
+
+.side-panel-head .section-title {
+  margin: 0;
+}
+
+.reader-status {
+  position: absolute;
+  inset-block-start: var(--space-xl);
+  inset-inline: 0;
+  margin-inline: auto;
+  width: fit-content;
+  max-width: calc(100% - var(--space-xl));
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  padding: var(--space-smd) var(--space-md);
+  background: var(--surface-card);
+  border: 1px solid var(--color-outline-variant);
+  border-radius: var(--radius);
+  color: var(--color-on-surface);
+  font-size: var(--text-body-sm);
+}
+
+.reader-status.is-error {
+  background: var(--color-error-container);
+  border-color: transparent;
+  color: var(--color-on-error-container);
+}
+
+.spinner {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  border: 2px solid currentcolor;
+  border-inline-end-color: transparent;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation: none;
+  }
+
+  .reader-dock {
+    transition: none;
+  }
+}

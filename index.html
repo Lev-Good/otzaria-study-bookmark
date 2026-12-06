@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>סימניה ללימוד</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <!-- אייקונים: SVG מקומי ב-currentColor (אין API שמחזיר אייקון בתוך ה-WebView) -->
+  <svg class="sprite" aria-hidden="true" focusable="false">
+    <symbol id="i-bookmark" viewBox="0 0 24 24"><path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4-7 4V4a1 1 0 0 1 1-1z"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
+    <symbol id="i-unlock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 7.5-2"/></symbol>
+    <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 6h7M17 6h3M4 12h3M13 12h7M4 18h9M19 18h1"/><circle cx="14" cy="6" r="3"/><circle cx="10" cy="12" r="3"/><circle cx="16" cy="18" r="3"/></symbol>
+    <symbol id="i-book" viewBox="0 0 24 24"><path d="M5 4a1 1 0 0 1 1-1h13v14H6a1 1 0 0 0-1 1z"/><path d="M5 18v1a2 2 0 0 0 2 2h12v-4"/></symbol>
+    <symbol id="i-layers" viewBox="0 0 24 24"><path d="M12 3 3 8l9 5 9-5z"/><path d="m3 13 9 5 9-5"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+  </svg>
+
+  <!-- מצב 1: לשונית כלים — הגדרות, תצוגה מקדימה והפעלה כקורא ברירת מחדל -->
+  <div id="toolView" class="app-shell" hidden>
+    <header class="topbar">
+      <h1>סימניה ללימוד</h1>
+      <div class="topbar-actions">
+        <button id="toggleDefaultReaderBtn" class="btn btn-primary" type="button" disabled>הפעל כקורא ברירת מחדל</button>
+      </div>
+    </header>
+
+    <main class="app-content">
+      <div class="page">
+        <section class="card">
+          <div class="status-row">
+            <div>
+              <h2 class="section-title">קורא טקסט באוצריא</h2>
+              <p id="defaultReaderStatusText">בודק אם התוסף מוגדר כקורא הטקסט הפעיל…</p>
+            </div>
+            <span id="defaultReaderBadge" class="tag">בודק…</span>
+          </div>
+        </section>
+
+        <div class="tool-grid">
+          <section class="card">
+            <h2 class="section-title">הגדרות כרטיס הסימניה</h2>
+            <div id="toolSettings" class="settings-form"></div>
+
+            <div class="shortcuts">
+              <h2 class="section-title">קיצורי מקלדת</h2>
+              <ul>
+                <li><kbd>Alt</kbd> + <kbd>B</kbd> — הפעלה וכיבוי של הכרטיס</li>
+                <li><kbd>L</kbd> או לחיצה כפולה — נעילה ושחרור של מיקום הכרטיס</li>
+                <li><kbd>↑</kbd> <kbd>↓</kbd> — בנעילה: הזזת הכרטיס שורה אחת. בשחרור: גלילה שורה</li>
+                <li><kbd>Space</kbd> <kbd>PageDown</kbd> <kbd>PageUp</kbd> — גלילה במסך שלם, מיושרת לשורה</li>
+                <li><kbd>Esc</kbd> — שחרור נעילה, ובלחיצה נוספת כיבוי הכרטיס</li>
+              </ul>
+            </div>
+          </section>
+
+          <section class="card">
+            <h2 class="section-title">תצוגה מקדימה</h2>
+            <p class="section-note">הזז את העכבר מעל הטקסט, וגלול בגלגלת כדי להתנסות.</p>
+            <div id="previewSurface" class="study-surface preview-surface">
+              <div id="previewScroll" class="study-scroll" tabindex="-1">
+                <article id="previewContent" class="book-lines selectable">
+                  <div class="book-line">מאימתי קורין את שמע בערבין? משעה שהכהנים נכנסים לאכול בתרומתן, עד סוף האשמורה הראשונה, דברי רבי אליעזר.</div>
+                  <div class="book-line">וחכמים אומרים: עד חצות. רבן גמליאל אומר: עד שיעלה עמוד השחר.</div>
+                  <div class="book-line">מעשה ובאו בניו מבית המשתה, אמרו לו: לא קרינו את שמע. אמר להם: אם לא עלה עמוד השחר חייבין אתם לקרות.</div>
+                  <div class="book-line">ולא זו בלבד אמרו, אלא כל מה שאמרו חכמים עד חצות — מצותן עד שיעלה עמוד השחר.</div>
+                  <div class="book-line">הקטר חלבים ואיברים מצותן עד שיעלה עמוד השחר, וכל הנאכלין ליום אחד מצותן עד שיעלה עמוד השחר.</div>
+                  <div class="book-line">אם כן למה אמרו חכמים עד חצות? כדי להרחיק את האדם מן העבירה.</div>
+                </article>
+              </div>
+              <div class="bookmark-overlay" aria-hidden="true">
+                <div class="bookmark-veil"></div>
+                <div class="bookmark-card">
+                  <svg class="icon bookmark-lock-chip"><use href="#i-lock"/></svg>
+                </div>
+              </div>
+            </div>
+            <div class="preview-actions">
+              <button id="previewToggleBtn" class="btn" type="button">מצב מצביע: פעיל</button>
+            </div>
+          </section>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- מצב 2: קורא טקסט — משובץ בכרטיסיית ספר, או נפתח מהסרגל -->
+  <div id="readerView" class="reader-view" hidden>
+    <div id="readerSurface" class="study-surface">
+      <div id="readerScroll" class="study-scroll" tabindex="-1">
+        <article id="bookContent" class="book-lines selectable" aria-live="off"></article>
+      </div>
+
+      <div id="readerOverlay" class="bookmark-overlay" aria-hidden="true">
+        <div class="bookmark-veil"></div>
+        <div class="bookmark-card">
+          <svg class="icon bookmark-lock-chip"><use href="#i-lock"/></svg>
+        </div>
+      </div>
+
+      <div id="readerStatus" class="reader-status" role="status" hidden>
+        <span id="statusSpinner" class="spinner" aria-hidden="true"></span>
+        <span id="statusText"></span>
+        <button id="statusRetryBtn" class="btn btn-ghost" type="button" hidden>נסה שוב</button>
+      </div>
+
+      <div class="reader-dock" role="toolbar" aria-label="פקדי סימניה ללימוד">
+        <button id="readerToggleBtn" class="btn btn-icon" type="button" aria-pressed="false"
+                aria-label="כרטיס סימניה" title="כרטיס סימניה (Alt+B)">
+          <svg class="icon" aria-hidden="true"><use href="#i-bookmark"/></svg>
+        </button>
+        <button id="readerLockBtn" class="btn btn-icon" type="button" aria-pressed="false" disabled
+                aria-label="נעילת מיקום הכרטיס" title="נעילת מיקום הכרטיס (L)">
+          <svg class="icon" aria-hidden="true"><use id="lockIconUse" href="#i-unlock"/></svg>
+        </button>
+        <button id="readerSettingsBtn" class="btn btn-icon" type="button" aria-expanded="false"
+                aria-label="הגדרות סימניה" title="הגדרות סימניה">
+          <svg class="icon" aria-hidden="true"><use href="#i-sliders"/></svg>
+        </button>
+        <button id="readerCommentaryBtn" class="btn btn-icon" type="button" hidden
+                aria-label="הפעל כקורא ברירת מחדל, עם חלונית המפרשים של אוצריא"
+                title="הפעל כקורא ברירת מחדל (עם חלונית מפרשים)">
+          <svg class="icon" aria-hidden="true"><use href="#i-layers"/></svg>
+        </button>
+        <button id="readerNativeBtn" class="btn btn-icon" type="button"
+                aria-label="חזרה לקורא הרגיל של אוצריא" title="קורא רגיל">
+          <svg class="icon" aria-hidden="true"><use href="#i-book"/></svg>
+        </button>
+      </div>
+
+      <aside id="readerSettingsPanel" class="side-panel" hidden aria-label="הגדרות סימניה ללימוד">
+        <div class="side-panel-head">
+          <h2 class="section-title">הגדרות סימניה</h2>
+          <button id="closePanelBtn" class="btn btn-icon" type="button" aria-label="סגור">
+            <svg class="icon" aria-hidden="true"><use href="#i-close"/></svg>
+          </button>
+        </div>
+        <div id="drawerSettings" class="settings-form"></div>
+      </aside>
+    </div>
+  </div>
+
+  <script src="js/app.js"></script>
+</body>
+</html>

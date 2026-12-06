@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 1,
+  "id": "com.otzaria.study-bookmark",
+  "name": "סימניה ללימוד",
+  "version": "1.1.0",
+  "description": "מצב מצביע ללימוד: הופך את סמן העכבר לכרטיס סימניה לבן הממקד את המבט בשורת הלימוד ומונע קפיצת שורות והסחות דעת.",
+  "author": "Lev-Good",
+  "homepage": "https://github.com/Lev-Good/otzaria-study-bookmark",
+  "stability": "stable",
+  "entrypoint": "index.html",
+  "icon": "icon/icon.png",
+  "minAppVersion": "0.9.98.1",
+  "sdkVersion": "1.x",
+  "permissions": [
+    "app.startup_contributions",
+    "library.books.read",
+    "library.content.read",
+    "reader.open",
+    "reader.toolbar"
+  ],
+  "network": {
+    "enabled": false,
+    "allowlist": []
+  },
+  "contributes": {
+    "toolTab": {
+      "title": "סימניה ללימוד",
+      "order": 250,
+      "defaultPinned": true,
+      "iconName": "bookmark_24_regular"
+    },
+    "startup": {
+      "toolbarItems": [
+        {
+          "id": "open-study-bookmark",
+          "title": "פתח בסימניה ללימוד",
+          "icon": "bookmark_24_regular",
+          "contexts": ["reader-text"],
+          "openPlugin": true,
+          "param": "open-current-book"
+        }
+      ]
+    },
+    "publishedDataTypes": []
+  }
+}
