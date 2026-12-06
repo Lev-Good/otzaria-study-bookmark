@@ -24,7 +24,7 @@
       <h1>סימניה ללימוד</h1>
       <div class="topbar-actions">
         <button id="reapplyDefaultReaderBtn" class="btn btn-secondary" type="button" hidden>החזר ספרים לסימניה</button>
-        <button id="toggleDefaultReaderBtn" class="btn btn-primary" type="button" disabled>הפעל כקורא ברירת מחדל</button>
+        <button id="toggleDefaultReaderBtn" class="btn btn-primary" type="button" disabled>הפעל את התוסף</button>
       </div>
     </header>
 
@@ -33,10 +33,17 @@
         <section class="card">
           <div class="status-row">
             <div>
-              <h2 class="section-title">קורא טקסט באוצריא</h2>
-              <p id="defaultReaderStatusText">בודק אם התוסף מוגדר כקורא הטקסט הפעיל…</p>
+              <h2 class="section-title">הפעלת התוסף באוצריא</h2>
+              <p id="defaultReaderStatusText">בודק אם התוסף פעיל…</p>
             </div>
             <span id="defaultReaderBadge" class="tag">בודק…</span>
+          </div>
+          <div class="default-mode-row">
+            <label for="defaultOpenModeSelect" class="field-label">ברירת מחדל בפתיחת ספר:</label>
+            <select id="defaultOpenModeSelect" class="input">
+              <option value="bookmark">תצוגת סימניה (הכרטיס מופיע מיד)</option>
+              <option value="normal">קריאה רגילה (הפעלה בלחיצה על האייקון או Alt+B)</option>
+            </select>
           </div>
         </section>
 

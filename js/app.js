@@ -1144,13 +1144,13 @@
     btn.dataset.enabled = enabled ? '1' : '0';
     if (reapplyBtn) reapplyBtn.hidden = !enabled;
     if (enabled) {
-      statusText.textContent = 'התוסף פעיל כקורא הטקסט ברירת המחדל. כל ספר טקסט נפתח עם כרטיס הסימניה (ניתן להסתיר/להציג את הכרטיס בכל רגע עם Alt+B, או לחזור לקורא רגיל מהסרגל).';
+      statusText.textContent = 'התוסף פעיל באוצריא. בחרו למטה אם לפתוח ספרים ישירות בסימניה או בקריאה רגילה.';
       setBadge('פעיל', true);
-      btn.textContent = 'כבה קורא ברירת מחדל';
+      btn.textContent = 'כבה את התוסף';
     } else {
-      statusText.textContent = 'התוסף אינו מוגדר כקורא ברירת מחדל. הפעלה תציג את כרטיס הסימניה בתוך לשוניות הספרים הרגילות של אוצריא, עם הסרגל וחלונית המפרשים.';
+      statusText.textContent = 'התוסף כבוי. לחצו "הפעל את התוסף" כדי לשלב את כרטיס הסימניה בכל ספרי הטקסט באוצריא.';
       setBadge('לא פעיל', false);
-      btn.textContent = 'הפעל כקורא ברירת מחדל';
+      btn.textContent = 'הפעל את התוסף';
     }
   }
 
@@ -1209,7 +1209,71 @@
       });
     }
 
+    const defaultOpenSelect = $('defaultOpenModeSelect');
+    if (defaultOpenSelect) {
+      const syncDefaultOpenSelect = () => {
+        defaultOpenSelect.value = settings.autoEnable ? 'bookmark' : 'normal';
+      };
+      syncDefaultOpenSelect();
+      forms.push({ sync: syncDefaultOpenSelect });
+      defaultOpenSelect.addEventListener('change', () => {
+        setSetting('autoEnable', defaultOpenSelect.value === 'bookmark');
+      });
+    }
+
     refreshDefaultReaderStatus();
+  }
+
+  /* ── טיפים חד-פעמיים עדינים על הסימניה עצמה (פעם אחת בלבד אחרי ההתקנה) ── */
+  const TIPS_DONE_KEY = 'studyBookmarkTipsDone';
+  const ONBOARDING_TIPS = [
+    'טיפ 1/4: לחיצה כפולה או L נועלת את מיקום הסימניה',
+    'טיפ 2/4: Alt+B מפעיל ומכבה את הסימניה בכל רגע',
+    'טיפ 3/4: הגלגלת גוללת שורה-שורה; חיצים מזיזים במצב נעול',
+    'טיפ 4/4: האייקון בפינה התחתונה פותח את כל ההגדרות'
+  ];
+
+  async function maybeShowOneTimeTips() {
+    const tipEl = $('bookmarkTip');
+    const tipText = $('bookmarkTipText');
+    const tipClose = $('bookmarkTipClose');
+    if (!tipEl || !tipText || !tipClose) return;
+
+    let done = false;
+    try {
+      if (hasOtzaria) {
+        const r = await apiCall('storage.get', { key: TIPS_DONE_KEY });
+        if (r && r.success && r.data === '1') done = true;
+      } else if (localStorage.getItem(TIPS_DONE_KEY) === '1') {
+        done = true;
+      }
+    } catch (_) {}
+    if (done) return;
+
+    const markDone = () => {
+      tipEl.hidden = true;
+      try { localStorage.setItem(TIPS_DONE_KEY, '1'); } catch (_) {}
+      if (hasOtzaria) apiCall('storage.set', { key: TIPS_DONE_KEY, value: '1' });
+    };
+
+    let idx = 0;
+    let timer = null;
+    const showNext = () => {
+      if (idx >= ONBOARDING_TIPS.length) {
+        markDone();
+        return;
+      }
+      tipText.textContent = ONBOARDING_TIPS[idx++];
+      tipEl.hidden = false;
+      timer = setTimeout(showNext, 5000);
+    };
+
+    tipClose.addEventListener('click', () => {
+      if (timer) clearTimeout(timer);
+      markDone();
+    }, { once: true });
+
+    showNext();
   }
 
   /* ───────────────────────── 7. אתחול ואירועי אוצריא ───────────────────────── */
@@ -1233,6 +1297,7 @@
 
     if (payload && payload.reader && payload.reader.embedded) {
       initReaderView(payload.reader);
+      maybeShowOneTimeTips();
     } else {
       initToolView();
     }
